@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Alfin Ilham · Cosmic Logistics</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <!-- GSAP & Three.js -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ========== DARK COSMIC NIGHT ========== */
+        body.dark {
+            --bg-primary: #0b1838;
+            --text-primary: #F8FAFE;
+            --text-secondary: #c8ddf5;
+            --accent: #88a5c0;
+            --accent-strong: #3a60a0;
+            --card-bg: rgba(20, 35, 65, 0.6);
+            --border: rgba(136, 165, 192, 0.35);
+            --photo-overlay: linear-gradient(135deg, rgba(136,165,192,0.25), rgba(0,0,0,0.4));
+            --skill-bg: rgba(136,165,192,0.15);
+            --heading-gradient: linear-gradient(135deg, #FFFFFF, #88a5c0);
+        }
+
+        /* ========== LIGHT COSMIC DAWN ========== */
+        body.light {
+            --bg-primary: #FEF7F0;
+            --text-primary: #3D2A1F;
+            --text-secondary: #7A5A4A;
+            --accent: #E8A87C;
+            --accent-strong: #C38D6B;
+            --card-bg: rgba(255, 252, 245, 0.8);
+            --border: #F2E0CE;
+            --photo-overlay: linear-gradient(135deg, rgba(232,168,124,0.12), rgba(200,140,100,0.05));
+            --skill-bg: rgba(232,168,124,0.12);
+            --heading-gradient: linear-gradient(135deg, #C38D6B, #E8A87C);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background 0.3s ease, color 0.2s;
+            overflow-x: hidden;
+        }
+
+        /* Canvas 3D Background */
+        #canvas-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        body.dark ::-webkit-scrollbar-track { background: #1A2545; }
+        body.light ::-webkit-scrollbar-track { background: #EDE0D4; }
+        ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
+
+        /* LOADER */
+        #loader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+        .loader-ring {
+            width: 80px;
+            height: 80px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 24px;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .loader-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            color: var(--accent);
+        }
+
+        /* NAVBAR */
+        .navbar {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 1250px;
+            padding: 12px 28px;
+            border-radius: 100px;
+            background: var(--card-bg);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 1000;
+        }
+        .logo {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 800;
+            font-size: 1.3rem;
+            background: var(--heading-gradient);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .nav-links { display: flex; gap: 32px; }
+        .nav-links a {
+            text-decoration: none;
+            font-weight: 600;
+            color: var(--text-primary);
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        .nav-links a:hover { color: var(--accent); }
+        .open-to-work {
+            background: rgba(136,165,192,0.2);
+            border: 1px solid var(--accent);
+            padding: 6px 14px;
+            border-radius: 60px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .nav-actions { display: flex; gap: 12px; align-items: center; }
+        .icon-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+        .lang-select {
+            display: flex;
+            gap: 6px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 60px;
+            padding: 4px 12px;
+        }
+        .lang-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-weight: 700;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+        }
+        .lang-btn.active { background: var(--accent); color: #0a0a1a; }
+        .download-btn {
+            background: var(--accent);
+            color: #0A0C1A;
+            padding: 8px 18px;
+            border-radius: 60px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .container { width: 90%; max-width: 1300px; margin: 0 auto; padding: 20px 0; }
+
+        /* HERO */
+        .hero {
+            min-height: 90vh;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            align-items: center;
+            gap: 60px;
+            padding: 120px 0 60px;
+        }
+        .hero-left h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 5rem;
+            font-weight: 800;
+            line-height: 1.05;
+            background: var(--heading-gradient);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .hero-left p {
+            margin: 30px 0;
+            line-height: 1.7;
+            color: var(--text-secondary);
+        }
+        .btn-group {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 14px 32px;
+            border-radius: 60px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary { background: var(--accent); color: #0a0a1a; }
+        .btn-outline { border: 2px solid var(--accent); background: transparent; color: var(--accent); }
+        .btn:hover { transform: translateY(-4px); filter: brightness(1.05); }
+
+        .hero-photo { position: relative; }
+        .photo-frame {
+            background: rgba(0,0,0,0.2);
+            border-radius: 38px;
+            padding: 10px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(4px);
+            position: relative;
+            overflow: hidden;
+        }
+        .photo-frame::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--photo-overlay);
+            pointer-events: none;
+            border-radius: 30px;
+        }
+        .photo-frame img {
+            width: 100%;
+            border-radius: 30px;
+            display: block;
+        }
+        .floating-tag {
+            position: absolute;
+            bottom: 20px;
+            left: -15px;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            padding: 12px 20px;
+            border-radius: 24px;
+            border-left: 4px solid var(--accent);
+            font-family: monospace;
+            font-weight: 600;
+        }
+
+        /* Section header */
+        .section-header {
+            margin-bottom: 60px;
+            border-left: 6px solid var(--accent);
+            padding-left: 28px;
+        }
+        .section-header span {
+            font-size: 0.85rem;
+            letter-spacing: 4px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+        .section-header h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3rem;
+            font-weight: 800;
+            margin-top: 12px;
+            letter-spacing: -0.5px;
+            background: var(--heading-gradient);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        /* Timeline (sama seperti sebelumnya) */
+        .timeline {
+            position: relative;
+            padding-left: 40px;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 12px;
+            top: 8px;
+            bottom: 0;
+            width: 2px;
+            background: var(--accent);
+            opacity: 0.4;
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 70px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 35px;
+            align-items: start;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -35px;
+            top: 24px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 15px var(--accent);
+        }
+        .timeline-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 28px;
+            border: 1px solid var(--border);
+        }
+        .timeline-card h3 {
+            font-size: 1.7rem;
+            font-weight: 800;
+            margin: 10px 0 4px;
+            background: var(--heading-gradient);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .timeline-card ul { margin-top: 18px; padding-left: 22px; }
+        .timeline-card li { margin-bottom: 10px; color: var(--text-secondary); }
+        .timeline-img {
+            background: rgba(0,0,0,0.2);
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            aspect-ratio: 16 / 10;
+            position: relative;
+        }
+        .timeline-img::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--photo-overlay);
+            pointer-events: none;
+        }
+        .timeline-img img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Skills 3 kategori */
+        .skills-categories { display: flex; flex-direction: column; gap: 40px; }
+        .skill-category h3 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--accent);
+        }
+        .skills-grid { display: flex; flex-wrap: wrap; gap: 16px; }
+        .skill-pill {
+            background: var(--skill-bg);
+            border: 1px solid var(--border);
+            padding: 12px 24px;
+            border-radius: 100px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .skill-pill i { color: var(--accent); }
+        .skill-pill:hover { background: var(--accent); color: #0a0a1a; transform: translateY(-3px); }
+
+        /* Project */
+        .project-card {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 45px;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 40px;
+            padding: 32px;
+            align-items: center;
+            border: 1px solid var(--border);
+        }
+        .project-img {
+            border-radius: 28px;
+            overflow: hidden;
+            position: relative;
+        }
+        .project-img::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--photo-overlay);
+        }
+        .project-img img { width: 100%; border-radius: 28px; }
+        .tech-badge {
+            display: inline-block;
+            background: rgba(136,165,192,0.25);
+            padding: 6px 14px;
+            border-radius: 60px;
+            font-size: 0.7rem;
+            margin-right: 10px;
+            margin-top: 16px;
+            color: var(--accent);
+        }
+
+        /* Contact */
+        .contact-terminal {
+            text-align: center;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 48px;
+            padding: 60px 40px;
+            border: 1px solid var(--border);
+            transition: transform 0.3s;
+        }
+        .contact-terminal:hover { transform: scale(1.01); }
+        .contact-links { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin: 35px 0; }
+        .contact-link {
+            background: rgba(255,255,255,0.08);
+            padding: 12px 26px;
+            border-radius: 60px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 600;
+            border: 1px solid var(--border);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .contact-link:hover { background: var(--accent); color: #0a0a1a; }
+        footer { text-align: center; padding: 40px 0; border-top: 1px solid var(--border); margin-top: 20px; }
+
+        .reveal { opacity: 0; transform: translateY(50px); }
+        @media (max-width: 980px) {
+            .hero { grid-template-columns: 1fr; text-align: center; gap: 40px; }
+            .hero-left h1 { font-size: 3.2rem; }
+            .nav-links { display: none; }
+            .timeline-item { grid-template-columns: 1fr; gap: 20px; }
+            .project-card { grid-template-columns: 1fr; }
+            .section-header h2 { font-size: 2rem; }
+            .floating-tag { left: 5px; bottom: -8px; width: 90%; }
+        }
+    </style>
+</head>
+<body class="dark">
+<canvas id="canvas-bg"></canvas>
+
+<!-- Loader -->
+<div id="loader">
+    <div class="loader-ring"></div>
+    <div class="loader-text" id="loaderText">✦ WELCOME TO ALFIN'S PORTFOLIO ✦</div>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <div class="logo">✦ ALFIN ILHAM</div>
+    <div class="nav-links">
+        <a href="#home" data-i18n="nav.home">Home</a>
+        <a href="#experience" data-i18n="nav.exp">Experience</a>
+        <a href="#skills" data-i18n="nav.skills">Skills</a>
+        <a href="#projects" data-i18n="nav.projects">Projects</a>
+        <a href="#contact" data-i18n="nav.contact">Contact</a>
+    </div>
+    <div class="nav-actions">
+        <div class="open-to-work"><i class="fas fa-badge-check"></i> #OpenToWork</div>
+        <div class="lang-select">
+            <button class="lang-btn" id="langID">🇮🇩 ID</button>
+            <button class="lang-btn" id="langEN">🇬🇧 EN</button>
+        </div>
+        <button class="icon-btn" id="themeToggle"><i class="fas fa-moon"></i></button>
+        <a href="#" id="downloadCV" class="download-btn"><i class="fas fa-download"></i> <span data-i18n="resume">Resume</span></a>
+    </div>
+</nav>
+
+<main class="container">
+    <!-- Hero -->
+    <section id="home" class="hero reveal">
+        <div class="hero-left">
+            <h1>ALFIN ILHAM</h1>
+            <p data-i18n="hero.desc">Profesional logistik dengan 6+ tahun pengalaman, dari asisten driver (kenek) hingga Supervisor Order Management dan Founder Linus Cargo. Menginisiasi sistem centralized vendor management berbasis spreadsheet yang memangkas personel dari ±14 menjadi 4–5 orang, serta membangun platform digital cargo dari nol.</p>
+            <div class="btn-group">
+                <a href="#experience" class="btn btn-primary" data-i18n="btn.journey">Lihat Perjalanan</a>
+                <a href="#contact" class="btn btn-outline" data-i18n="btn.contact">Hubungi Saya</a>
+            </div>
+        </div>
+        <div class="hero-photo">
+            <div class="photo-frame">
+                <img src="assets/img/profil.png" alt="Alfin Ilham">
+            </div>
+            <div class="floating-tag"><i class="fas fa-charging-station"></i> Kenek → Supervisor → Founder</div>
+        </div>
+    </section>
+
+    <!-- Experience Timeline -->
+    <section id="experience" class="reveal">
+        <div class="section-header">
+            <span>← JOURNEY</span>
+            <h2 data-i18n="exp.title">Dari Lapangan ke Digital Logistics</h2>
+        </div>
+        <div class="timeline">
+            <div class="timeline-item">
+                <div class="timeline-card">
+                    <span style="color:var(--accent);font-weight:800;">AGUSTUS 2019 – JUNI 2025</span>
+                    <h3>PT Kawan Lama Group</h3>
+                    <p data-i18n="exp.kl.role">Asisten Driver → Transport Planning & 3PL Operations Staff</p>
+                    <ul>
+                        <li data-i18n="exp.kl.p1">Mulai sebagai asisten driver (kenek), memahami operasional distribusi.</li>
+                        <li data-i18n="exp.kl.p2">Maret 2020: dipercaya mengelola schedule driver & fleet management.</li>
+                        <li data-i18n="exp.kl.p3">4 bulan kemudian pindah ke Vendor Management (3PL Operations).</li>
+                        <li data-i18n="exp.kl.p4">Membantu pemenuhan armada eksternal sesuai permintaan warehouse.</li>
+                        <li data-i18n="exp.kl.p5"><strong>Inisiasi sistem centralized vendor management berbasis spreadsheet otomatis</strong> – efisiensi order & monitoring.</li>
+                        <li data-i18n="exp.kl.p6">Hasil: personel order, monitoring, invoice GR berkurang dari ±14 menjadi 4–5 orang.</li>
+                        <li data-i18n="exp.kl.p7">Optimalisasi route planning & monitoring berbasis sistem.</li>
+                    </ul>
+                </div>
+                <div class="timeline-img"><img src="assets/img/KLG.PNG" alt="Kawan Lama"></div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-card">
+                    <span style="color:var(--accent);font-weight:800;">JUNI 2025 – SEKARANG</span>
+                    <h3>PT Lidah Buaya Group (Linus Logistics)</h3>
+                    <p data-i18n="exp.lidah.role">Supervisor Order Management</p>
+                    <ul>
+                        <li data-i18n="exp.lidah.p1">Mengelola distribusi hingga 4.500 ton per bulan, akurasi 98%.</li>
+                        <li data-i18n="exp.lidah.p2">Mengubah mindset staff: KPI, SLA, dan pentingnya WMS.</li>
+                        <li data-i18n="exp.lidah.p3">Mewajibkan komunikasi lintas departemen dalam grup (Sales, PPIC, BOA, Owner).</li>
+                        <li data-i18n="exp.lidah.p4">Mengawasi PPIC dalam MPS (Make to Stock) dan sinkronisasi Make to Order dengan shipdate.</li>
+                        <li data-i18n="exp.lidah.p5">Menginisiasi planning by maps untuk optimasi pengiriman.</li>
+                    </ul>
+                </div>
+                <div class="timeline-img"><img src="assets/img/BG.PNG" alt="Lidah Buaya"></div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-card">
+                    <span style="color:var(--accent);font-weight:800;">APRIL 2025 – SEKARANG</span>
+                    <h3>Linus Cargo</h3>
+                    <p data-i18n="exp.cargo.role">Founder & Digital Logistics Architect</p>
+                    <ul>
+                        <li data-i18n="exp.cargo.p1">Menginisiasi unit bisnis digital cargo atas instruksi owner (proyek mandek 1 tahun).</li>
+                        <li data-i18n="exp.cargo.p2">Merancang framework & business process, analisa SWOT kompetitor untuk pricing.</li>
+                        <li data-i18n="exp.cargo.p3">Mengembangkan website order & tracking (Laravel + VSCode), integrasi Swagger API.</li>
+                        <li data-i18n="exp.cargo.p4">Membuat SOP digital workflow, iklan promosi, kelola sosial media.</li>
+                        <li data-i18n="exp.cargo.p5">Mendorong transformasi logistik modern, transparan, dan efisien.</li>
+                    </ul>
+                </div>
+                <div class="timeline-img"><img src="assets/img/LC.PNG" alt="Linus Cargo"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Skills (Soft, Hard, Software) -->
+    <section id="skills" class="reveal">
+        <div class="section-header">
+            <span>← CORE COMPETENCIES</span>
+            <h2 data-i18n="skills.title">Soft · Hard · Digital Tools</h2>
+        </div>
+        <div class="skills-categories">
+            <div class="skill-category">
+                <h3><i class="fas fa-heart"></i> <span data-i18n="skills.soft">Soft Skills</span></h3>
+                <div class="skills-grid">
+                    <div class="skill-pill"><i class="fas fa-users"></i> Leadership & Coordination</div>
+                    <div class="skill-pill"><i class="fas fa-comments"></i> Cross-functional Communication</div>
+                    <div class="skill-pill"><i class="fas fa-brain"></i> Strategic Problem Solving</div>
+                    <div class="skill-pill"><i class="fas fa-chart-line"></i> Data‑Driven Decision Making</div>
+                </div>
+            </div>
+            <div class="skill-category">
+                <h3><i class="fas fa-cogs"></i> <span data-i18n="skills.hard">Hard Skills</span></h3>
+                <div class="skills-grid">
+                    <div class="skill-pill"><i class="fas fa-warehouse"></i> Supply Chain Management</div>
+                    <div class="skill-pill"><i class="fas fa-truck-fast"></i> Distribution & Transport Planning</div>
+                    <div class="skill-pill"><i class="fas fa-handshake"></i> Vendor 3PL Management</div>
+                    <div class="skill-pill"><i class="fas fa-chart-simple"></i> KPI / SLA Monitoring</div>
+                    <div class="skill-pill"><i class="fas fa-arrows-spin"></i> Workflow & Process Improvement</div>
+                    <div class="skill-pill"><i class="fas fa-microchip"></i> Digital Logistics Systems</div>
+                </div>
+            </div>
+            <div class="skill-category">
+                <h3><i class="fas fa-laptop-code"></i> <span data-i18n="skills.software">Software & Tools</span></h3>
+                <div class="skills-grid">
+                    <div class="skill-pill"><i class="fab fa-laravel"></i> Laravel / PHP</div>
+                    <div class="skill-pill"><i class="fas fa-code-branch"></i> REST API / Swagger</div>
+                    <div class="skill-pill"><i class="fab fa-html5"></i> HTML5 / CSS3 / JS</div>
+                    <div class="skill-pill"><i class="fas fa-file-excel"></i> Advanced Spreadsheet</div>
+                    <div class="skill-pill"><i class="fas fa-chalkboard-user"></i> WMS / TMS Basic</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Project -->
+    <section id="projects" class="reveal">
+        <div class="section-header">
+            <span>← FLAGSHIP PROJECT</span>
+            <h2 data-i18n="projects.title">Linus Cargo – Digital Logistics Platform</h2>
+        </div>
+        <div class="project-card">
+            <div class="project-img"><img src="assets/img/project.png" alt="Linus Cargo"></div>
+            <div>
+                <h3>linuscargo.com</h3>
+                <p data-i18n="projects.desc">Platform digital cargo end‑to‑end: order management, tracking, integrasi API. Dibangun dari nol sebagai founder. Mencakup business process, frontend, dan workflow monitoring.</p>
+                <div>
+                    <span class="tech-badge">Laravel</span>
+                    <span class="tech-badge">REST API</span>
+                    <span class="tech-badge">Swagger</span>
+                    <span class="tech-badge">Frontend</span>
+                </div>
+                <a href="https://linuscargo.com" target="_blank" class="btn btn-primary" style="margin-top:30px; display:inline-block;" data-i18n="projects.btn">Visit Platform →</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Education & Location -->
+    <div class="reveal" style="margin: 40px 0;">
+        <div class="section-header">
+            <span>← BACKGROUND</span>
+            <h2 data-i18n="bg.title">Pendidikan & Informasi</h2>
+        </div>
+        <div style="background: var(--card-bg); backdrop-filter: blur(12px); border-radius: 32px; padding: 32px; border: 1px solid var(--border);">
+            <p data-i18n="bg.edu"><strong>🎓 Universitas Pelita Bangsa</strong> – Manajemen Ekonomi Bisnis (Konsentrasi MSDM)<br>2020 – 2025 (Cuti mulai semester 8) | IPK 3.37</p>
+            <p style="margin-top: 20px;"><strong data-i18n="bg.lang">🌐 Bahasa</strong><br><span data-i18n="lang.id">Bahasa Indonesia — Aktif</span><br><span data-i18n="lang.en">Bahasa Inggris — Intermediate (menengah)</span></p>
+            <p style="margin-top: 20px;"><strong data-i18n="bg.location">📍 Lokasi</strong><br><span data-i18n="location.value">Magelang, Jawa Tengah, Indonesia — siap relokasi / remote</span></p>
+        </div>
+    </div>
+
+    <!-- Contact -->
+    <section id="contact" class="reveal">
+        <div class="contact-terminal">
+            <i class="fas fa-terminal" style="font-size: 2.8rem; color: var(--accent); margin-bottom: 20px;"></i>
+            <h2 data-i18n="contact.title">Mulai Percakapan Baru</h2>
+            <p data-i18n="contact.sub" style="margin-top: 12px;">Open for strategic roles, consulting, or digital transformation leadership.</p>
+            <div class="contact-links">
+                <a href="mailto:alfinilham301@gmail.com" class="contact-link"><i class="fas fa-envelope"></i> alfinilham301@gmail.com</a>
+                <a href="https://wa.me/6285963131098" target="_blank" class="contact-link"><i class="fab fa-whatsapp"></i> +62 859-6313-1098</a>
+                <a href="https://linkedin.com/in/alfin-ilham-512188224" target="_blank" class="contact-link"><i class="fab fa-linkedin"></i> LinkedIn</a>
+            </div>
+            <p style="margin-top: 28px; font-size: 0.85rem;" data-i18n="contact.location">📍 Magelang, Central Java, Indonesia — ready for relocation / remote</p>
+            <div style="margin-top: 20px;">
+                <a href="#" id="downloadCVFooter" class="btn btn-primary" style="background: var(--accent); display: inline-flex; gap: 8px;"><i class="fas fa-download"></i> <span data-i18n="resume">Download Resume (PDF)</span></a>
+            </div>
+        </div>
+    </section>
+
+    <footer>© 2026 Alfin Ilham — Cosmic ✦ Night / Dawn Portfolio | From Kenek to Digital Logistics Founder</footer>
+</main>
+
+<!-- Three.js 3D Background (Dynamic dan sesuai tema) -->
+<script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.128.0/build/three.module.js" } }
+</script>
+<script type="module">
+    import * as THREE from 'three';
+
+    const canvas = document.getElementById('canvas-bg');
+    const scene = new THREE.Scene();
+    scene.background = null;
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 2, 12);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 0);
+    canvas.appendChild(renderer.domElement);
+
+    // Lighting
+    const ambient = new THREE.AmbientLight(0x333344);
+    scene.add(ambient);
+    const mainLight = new THREE.DirectionalLight(0xffdd99, 1);
+    mainLight.position.set(2, 3, 4);
+    scene.add(mainLight);
+    const fillLight = new THREE.PointLight(0xffaa66, 0.5);
+    fillLight.position.set(-1, 1, 2);
+    scene.add(fillLight);
+
+    // central object – abstract cargo shape
+    const geometry = new THREE.IcosahedronGeometry(0.7, 0);
+    const materialGold = new THREE.MeshStandardMaterial({ color: 0xC9A87C, metalness: 0.7, roughness: 0.3 });
+    const core = new THREE.Mesh(geometry, materialGold);
+    scene.add(core);
+
+    // floating rings
+    const ringGroup = new THREE.Group();
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0x88a5c0, metalness: 0.5 });
+    for (let i = 0; i < 12; i++) {
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.05, 32, 100), ringMat);
+        torus.rotation.x = Math.PI / 2;
+        torus.rotation.z = (i / 12) * Math.PI * 2;
+        torus.position.set(Math.cos(i) * 0.9, Math.sin(i * 2) * 0.4, Math.sin(i) * 0.9);
+        ringGroup.add(torus);
+    }
+    scene.add(ringGroup);
+
+    // floating particles (cosmic dust)
+    const particleCount = 800;
+    const particleGeo = new THREE.BufferGeometry();
+    const posArray = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+        posArray[i*3] = (Math.random() - 0.5) * 18;
+        posArray[i*3+1] = (Math.random() - 0.5) * 8;
+        posArray[i*3+2] = (Math.random() - 0.5) * 18 - 5;
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const particleMat = new THREE.PointsMaterial({ color: 0x88a5c0, size: 0.06, transparent: true, opacity: 0.5 });
+    const particles = new THREE.Points(particleGeo, particleMat);
+    scene.add(particles);
+
+    // colors based on theme (dark/light) akan diupdate melalui event listener
+    function setThemeColors(isDark) {
+        const ringColor = isDark ? 0x88a5c0 : 0xE8A87C;
+        const particleColor = isDark ? 0x88a5c0 : 0xE8A87C;
+        ringGroup.children.forEach(child => child.material.color.setHex(ringColor));
+        particleMat.color.setHex(particleColor);
+        materialGold.color.setHex(isDark ? 0xC9A87C : 0xE8A87C);
+    }
+
+    // animate
+    let time = 0;
+    function animate() {
+        requestAnimationFrame(animate);
+        time += 0.006;
+        core.rotation.y = time * 0.3;
+        core.rotation.x = Math.sin(time * 0.4) * 0.1;
+        ringGroup.rotation.y = time * 0.2;
+        ringGroup.rotation.x = Math.sin(time * 0.25) * 0.1;
+        particles.rotation.y = time * 0.02;
+        window.mouseX && (camera.position.x += ( (window.mouseX / window.innerWidth - 0.5) * 1.5 - camera.position.x ) * 0.03);
+        camera.lookAt(0, 0, 0);
+        renderer.render(scene, camera);
+    }
+    animate();
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    window.addEventListener('mousemove', (e) => { window.mouseX = e.clientX; });
+    window.mouseX = 0;
+
+    // export function to be called on theme toggle
+    window.update3DTheme = setThemeColors;
+    setThemeColors(true);
+</script>
+
+<script>
+    // ========== LOADER ==========
+    window.addEventListener('load', () => {
+        const loader = document.getElementById('loader');
+        gsap.to(loader, { opacity: 0, duration: 0.8, delay: 1.2, onComplete: () => { loader.style.display = 'none'; } });
+    });
+
+    // ========== MULTI LANGUAGE (ID/EN) ==========
+    const translations = {
+        id: {
+            nav: { home: "Beranda", exp: "Pengalaman", skills: "Keahlian", projects: "Proyek", contact: "Kontak" },
+            hero: { desc: "Profesional logistik dengan 6+ tahun pengalaman, dari asisten driver (kenek) hingga Supervisor Order Management dan Founder Linus Cargo. Menginisiasi sistem centralized vendor management berbasis spreadsheet yang memangkas personel dari ±14 menjadi 4–5 orang, serta membangun platform digital cargo dari nol." },
+            btn: { journey: "Lihat Perjalanan", contact: "Hubungi Saya" },
+            exp: {
+                title: "Dari Lapangan ke Digital Logistics",
+                kl: { role: "Asisten Driver → Transport Planning & 3PL Operations Staff", p1: "Mulai sebagai asisten driver (kenek), memahami operasional distribusi.", p2: "Maret 2020: dipercaya mengelola schedule driver & fleet management.", p3: "4 bulan kemudian pindah ke Vendor Management (3PL Operations).", p4: "Membantu pemenuhan armada eksternal sesuai permintaan warehouse.", p5: "Inisiasi sistem centralized vendor management berbasis spreadsheet otomatis – efisiensi order & monitoring.", p6: "Hasil: personel order, monitoring, invoice GR berkurang dari ±14 menjadi 4–5 orang.", p7: "Optimalisasi route planning & monitoring berbasis sistem." },
+                lidah: { role: "Supervisor Order Management", p1: "Mengelola distribusi hingga 4.500 ton per bulan, akurasi 98%.", p2: "Mengubah mindset staff: KPI, SLA, dan pentingnya WMS.", p3: "Mewajibkan komunikasi lintas departemen dalam grup (Sales, PPIC, BOA, Owner).", p4: "Mengawasi PPIC dalam MPS (Make to Stock) dan sinkronisasi Make to Order dengan shipdate.", p5: "Menginisiasi planning by maps untuk optimasi pengiriman." },
+                cargo: { role: "Founder & Digital Logistics Architect", p1: "Menginisiasi unit bisnis digital cargo atas instruksi owner (proyek mandek 1 tahun).", p2: "Merancang framework & business process, analisa SWOT kompetitor untuk pricing.", p3: "Mengembangkan website order & tracking (Laravel + VSCode), integrasi Swagger API.", p4: "Membuat SOP digital workflow, iklan promosi, kelola sosial media.", p5: "Mendorong transformasi logistik modern, transparan, dan efisien." }
+            },
+            skills: { title: "Soft · Hard · Digital Tools", soft: "Soft Skills", hard: "Hard Skills", software: "Software & Tools" },
+            projects: { title: "Linus Cargo – Platform Logistik Digital", desc: "Platform digital cargo end‑to‑end: order management, tracking, integrasi API. Dibangun dari nol sebagai founder.", btn: "Kunjungi Platform →" },
+            bg: { title: "Pendidikan & Informasi", edu: "🎓 Universitas Pelita Bangsa – Manajemen Ekonomi Bisnis (Konsentrasi MSDM)<br>2020 – 2025 (Cuti mulai semester 8) | IPK 3.37", lang: "🌐 Bahasa", location: "📍 Lokasi" },
+            lang: { id: "Bahasa Indonesia — Aktif", en: "Bahasa Inggris — Intermediate (menengah)" },
+            location: { value: "Magelang, Jawa Tengah, Indonesia — siap relokasi / remote" },
+            contact: { title: "Mulai Percakapan Baru", sub: "Terbuka untuk peran strategis, konsultasi transformasi digital, atau kolaborasi supply chain.", location: "📍 Magelang, Jawa Tengah, Indonesia — ready for relocation / remote" },
+            resume: "Resume"
+        },
+        en: {
+            nav: { home: "Home", exp: "Experience", skills: "Skills", projects: "Projects", contact: "Contact" },
+            hero: { desc: "Logistics professional with 6+ years of experience, from assistant driver (kenek) to Order Management Supervisor and Founder of Linus Cargo. Initiated a centralized vendor management system using automated spreadsheets, reducing operational headcount from ±14 to 4–5 people, and built a digital cargo platform from scratch." },
+            btn: { journey: "View Journey", contact: "Contact Me" },
+            exp: {
+                title: "From Field to Digital Logistics",
+                kl: { role: "Assistant Driver → Transport Planning & 3PL Operations Staff", p1: "Started as assistant driver (kenek), understanding ground-level distribution.", p2: "March 2020: promoted to schedule driver & fleet management.", p3: "Four months later moved to Vendor Management (3PL Operations).", p4: "Assisted in fulfilling external fleet requests per warehouse demand.", p5: "Initiated centralized vendor management system via automated spreadsheet – ordering & monitoring efficiency.", p6: "Result: personnel for order, monitoring, invoice GR reduced from ±14 to 4–5 people.", p7: "Involved in route planning & system-based monitoring optimization." },
+                lidah: { role: "Order Management Supervisor", p1: "Managed distribution of 4,500+ tons/month with 98% accuracy.", p2: "Transformed staff mindset: introduced KPI, SLA, and WMS importance.", p3: "Required cross‑department communication in groups (Sales, PPIC, BOA, Owner).", p4: "Oversaw PPIC in MPS (Make to Stock) and alignment of Make to Order with shipdate.", p5: "Initiated planning by maps for delivery optimization." },
+                cargo: { role: "Founder & Digital Logistics Architect", p1: "Initiated digital cargo business unit upon owner's instruction (project stalled for 1 year).", p2: "Designed framework & business process, competitor SWOT analysis for pricing.", p3: "Developed order & tracking website (Laravel + VSCode), integrated Swagger API.", p4: "Created digital workflow SOP, ads, and social media management.", p5: "Driving modern, transparent, and efficient logistics transformation." }
+            },
+            skills: { title: "Soft · Hard · Digital Tools", soft: "Soft Skills", hard: "Hard Skills", software: "Software & Tools" },
+            projects: { title: "Linus Cargo – Digital Logistics Platform", desc: "End‑to‑end digital cargo platform: order management, tracking, API integration. Built from zero as founder.", btn: "Visit Platform →" },
+            bg: { title: "Education & Information", edu: "🎓 Universitas Pelita Bangsa – Business Economics (HR Concentration)<br>2020 – 2025 (off from semester 8) | GPA 3.37", lang: "🌐 Languages", location: "📍 Location" },
+            lang: { id: "Bahasa Indonesia — Active", en: "English — Intermediate" },
+            location: { value: "Magelang, Central Java, Indonesia — ready for relocation / remote" },
+            contact: { title: "Start a new conversation", sub: "Open for strategic roles, digital transformation consulting, or supply chain collaboration.", location: "📍 Magelang, Central Java, Indonesia — ready for relocation / remote" },
+            resume: "Resume"
+        }
+    };
+
+    let currentLang = localStorage.getItem('lang') || 'id';
+    function setLanguage(lang) {
+        currentLang = lang;
+        localStorage.setItem('lang', lang);
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            const value = key.split('.').reduce((o, k) => o?.[k], translations[lang]);
+            if (value !== undefined && value !== null) {
+                if (el.tagName === 'INPUT') el.placeholder = value;
+                else el.innerHTML = value;
+            }
+        });
+        document.getElementById('langID').classList.toggle('active', lang === 'id');
+        document.getElementById('langEN').classList.toggle('active', lang === 'en');
+    }
+    document.getElementById('langID').addEventListener('click', () => setLanguage('id'));
+    document.getElementById('langEN').addEventListener('click', () => setLanguage('en'));
+    setLanguage(currentLang);
+
+    // ========== THEME TOGGLE ==========
+    const body = document.body;
+    const toggleBtn = document.getElementById('themeToggle');
+    const icon = toggleBtn.querySelector('i');
+    function updateTheme() {
+        const isDark = body.classList.contains('dark');
+        icon.className = isDark ? 'fas fa-moon' : 'fas fa-sun';
+        if (window.update3DTheme) window.update3DTheme(isDark);
+    }
+    if (localStorage.getItem('theme') === 'light') body.classList.remove('dark'), body.classList.add('light');
+    else body.classList.add('dark'), body.classList.remove('light');
+    updateTheme();
+    toggleBtn.addEventListener('click', () => {
+        if (body.classList.contains('dark')) {
+            body.classList.remove('dark'); body.classList.add('light');
+            localStorage.setItem('theme', 'light');
+        } else {
+            body.classList.add('dark'); body.classList.remove('light');
+            localStorage.setItem('theme', 'dark');
+        }
+        updateTheme();
+    });
+
+    // Download CV placeholder
+    document.querySelectorAll('#downloadCV, #downloadCVFooter').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            alert('📄 Silakan ganti link dengan file CV/resume Anda.\nContoh: href="assets/Alfin_Ilham_CV.pdf"');
+        });
+    });
+
+    // GSAP Scroll Reveal
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.utils.toArray('.reveal').forEach(el => {
+        gsap.set(el, { opacity: 0, y: 55 });
+        ScrollTrigger.create({ trigger: el, start: 'top 85%', onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out' }), once: true });
+    });
+
+    // 3D photo effect
+    const photoFrame = document.querySelector('.photo-frame');
+    if (photoFrame) {
+        photoFrame.addEventListener('mousemove', (e) => {
+            const rect = photoFrame.getBoundingClientRect();
+            const x = e.clientX - rect.left, y = e.clientY - rect.top;
+            const rotY = ((x / rect.width) - 0.5) * 18, rotX = ((y / rect.height) - 0.5) * -18;
+            photoFrame.style.transform = `perspective(1200px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.02)`;
+        });
+        photoFrame.addEventListener('mouseleave', () => photoFrame.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) scale(1)');
+    }
+</script>
+</body>
+</html>
